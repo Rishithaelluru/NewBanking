@@ -1,292 +1,331 @@
-@{
-    ViewData["Title"] = "Loan Approval";
-    Layout = "~/Views/Shared/_Layout.cshtml";
-}
-
-@section Styles {
-    <link rel="stylesheet" href="~/css/approval.css" />
-}
-
-<div class="container mt-4">
-    <div class="row">
-        <div class="col-md-8 offset-md-2">
-            <div class="card approval-card">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0">
-                        <i class="fas fa-check-circle me-2"></i>Loan Approval Management
-                    </h4>
-                </div>
-                <div class="card-body">
-                    <!-- Approval Form -->
-                    <form id="approvalForm" class="approval-form">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="applicationId" class="form-label">Application ID *</label>
-                                    <input type="number" class="form-control" id="applicationId" name="applicationId" required>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="approverId" class="form-label">Approver ID *</label>
-                                    <input type="number" class="form-control" id="approverId" name="approverId" required>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="comments" class="form-label">Comments</label>
-                            <textarea class="form-control" id="comments" name="comments" rows="3" placeholder="Enter approval/rejection comments..."></textarea>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="creditScore" class="form-label">Credit Score</label>
-                                    <input type="number" class="form-control" id="creditScore" name="creditScore" min="300" max="850" placeholder="300-850">
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="riskScore" class="form-label">Risk Score</label>
-                                    <input type="number" class="form-control" id="riskScore" name="riskScore" min="1" max="10" step="0.1" placeholder="1-10">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-approve text-white" onclick="approveLoan()">
-                                <i class="fas fa-check me-2"></i>Approve Loan
-                            </button>
-                            <button type="button" class="btn btn-reject text-white" onclick="rejectLoan()">
-                                <i class="fas fa-times me-2"></i>Reject Loan
-                            </button>
-                            <button type="button" class="btn btn-status text-white" onclick="viewApprovalStatus()">
-                                <i class="fas fa-eye me-2"></i>View Status
-                            </button>
-                        </div>
-                    </form>
-
-                    <!-- Status Display -->
-                    <div id="statusDisplay" class="mt-4" style="display: none;">
-                        <div class="card approval-card">
-                            <div class="card-header bg-info text-white">
-                                <h5 class="mb-0">Approval Status</h5>
-                            </div>
-                            <div class="card-body">
-                                <div id="statusContent"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Alert Messages -->
-                    <div id="alertContainer" class="mt-3"></div>
-                </div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Approvals - CorpLoan Pro</title>
+    <link rel="stylesheet" href="~/css/Admin.css" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-university"></i>
+                CorpLoan Pro (Admin)
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item">
+                        <span class="nav-link user-welcome">
+                            <i class="fas fa-user-shield me-2"></i>
+                            Welcome, <span id="username-display">Admin</span>!
+                        </span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="logout()">
+                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                        </a>
+                    </li>
+                </ul>
             </div>
         </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <div class="container">
+            <div class="back-button-container">
+                <a href="/Home/AdminDashboard" class="back-button">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                </a>
+            </div>
+
+            <!-- Application ID Input Section -->
+            <div class="mb-4">
+                <label for="applicationIdInput" class="form-label">Application ID</label>
+                <div class="input-group">
+                    <input type="number" class="form-control" id="applicationIdInput" placeholder="Enter Application ID" min="1">
+                    <button class="btn btn-primary" type="button" onclick="loadApplicationStatus()">
+                        <i class="fas fa-magnifying-glass me-1"></i>Fetch Status
+                    </button>
+                </div>
+            </div>
+
+            <!-- Approver ID and Comments Section - Always Visible -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-user-edit me-2"></i>Approval Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="approverIdInput" class="form-label">Approver ID *</label>
+                                <input type="number" class="form-control" id="approverIdInput" placeholder="Enter your User ID" min="1" required>
+                                <div class="form-text">Enter your unique approver identification number</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="commentsInput" class="form-label">Comments</label>
+                                <textarea class="form-control" id="commentsInput" rows="3" placeholder="Add comments about your decision (required for rejections)"></textarea>
+                                <div class="form-text">Comments are mandatory when rejecting an application</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Application Status Display -->
+            <div class="details-card" id="details-card" style="display:none;">
+                <div class="details-header">
+                    <div>
+                        <h3 class="details-title">Application Status</h3>
+                        <div class="details-subtitle muted" id="application-subtitle"></div>
+                    </div>
+                    <span id="status-badge" class="status-badge"></span>
+                </div>
+
+                <div class="info-grid" id="basic-info"></div>
+
+                <hr class="my-4">
+
+                <!-- Action Buttons -->
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <button class="btn btn-success" type="button" onclick="submitDecision('Approved')">
+                        <i class="fas fa-check me-2"></i>Approve
+                    </button>
+                    <button class="btn btn-danger" type="button" onclick="submitDecision('Rejected')">
+                        <i class="fas fa-times me-2"></i>Reject
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status Messages -->
+            <div id="status-message" class="mt-4"></div>
+        </div>
     </div>
-</div>
 
-@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
     <script>
-        function showAlert(message, type = 'info') {
-            const alertContainer = document.getElementById('alertContainer');
-            const alertHtml = `
-                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
-                    ${message}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            `;
-            alertContainer.innerHTML = alertHtml;
-        }
-
-        function clearForm() {
-            document.getElementById('approvalForm').reset();
-            document.getElementById('statusDisplay').style.display = 'none';
-            document.getElementById('statusContent').innerHTML = '';
-        }
-
-        async function approveLoan() {
-            const formData = new FormData(document.getElementById('approvalForm'));
-            const applicationId = formData.get('applicationId');
-            const approverId = formData.get('approverId');
-            const comments = formData.get('comments');
-            const creditScore = formData.get('creditScore');
-            const riskScore = formData.get('riskScore');
-
-            if (!applicationId || !approverId) {
-                showAlert('Please fill in Application ID and Approver ID', 'warning');
-                return;
-            }
-
-            try {
-                const response = await fetch(`/api/Approval/approve?applicationId=${applicationId}&approverId=${approverId}&comments=${encodeURIComponent(comments)}`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    }
-                });
-
-                if (response.ok) {
-                    const result = await response.json();
-                    showAlert(result.message, 'success');
-                    clearForm();
-                } else {
-                    const errorText = await response.text();
-                    showAlert(`Approval failed: ${errorText}`, 'danger');
-                }
-            } catch (error) {
-                showAlert(`Error: ${error.message}`, 'danger');
-            }
-        }
-
-        async function rejectLoan() {
-            const formData = new FormData(document.getElementById('approvalForm'));
-            const applicationId = formData.get('applicationId');
-            const approverId = formData.get('approverId');
-            const comments = formData.get('comments');
-
-            if (!applicationId || !approverId) {
-                showAlert('Please fill in Application ID and Approver ID', 'warning');
-                return;
-            }
-
-            if (!comments) {
-                showAlert('Please provide rejection comments', 'warning');
-                return;
-            }
-
-            try {
-                const response = await fetch(`/api/Approval/reject?applicationId=${applicationId}&approverId=${approverId}&comments=${encodeURIComponent(comments)}`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    }
-                });
-
-                if (response.ok) {
-                    const result = await response.text();
-                    showAlert(result, 'success');
-                    clearForm();
-                } else {
-                    const errorText = await response.text();
-                    showAlert(`Rejection failed: ${errorText}`, 'danger');
-                }
-            } catch (error) {
-                showAlert(`Error: ${error.message}`, 'danger');
-            }
-        }
-
-        async function viewApprovalStatus() {
-            const applicationId = document.getElementById('applicationId').value;
-            
-            if (!applicationId) {
-                showAlert('Please enter Application ID to view status', 'warning');
-                return;
-            }
-
-            try {
-                const response = await fetch(`/api/Approval/status/${applicationId}`, {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    }
-                });
-
-                if (response.ok) {
-                    const status = await response.json();
-                    displayApprovalStatus(status);
-                } else {
-                    const errorText = await response.text();
-                    showAlert(`Status retrieval failed: ${errorText}`, 'danger');
-                }
-            } catch (error) {
-                showAlert(`Error: ${error.message}`, 'danger');
-            }
-        }
-
-        function displayApprovalStatus(status) {
-            const statusDisplay = document.getElementById('statusDisplay');
-            const statusContent = document.getElementById('statusContent');
-            
-            const statusHtml = `
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="info-item">
-                            <div class="info-label">Application ID:</div>
-                            <div class="info-value">${status.applicationId}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">Approval Level:</div>
-                            <div class="info-value">${status.approvalLevel}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">Status:</div>
-                            <div class="info-value">
-                                <span class="badge status-badge bg-${status.approvalStatus === 'Approved' ? 'success' : status.approvalStatus === 'Rejected' ? 'danger' : 'warning'}">
-                                    ${status.approvalStatus}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="info-item">
-                            <div class="info-label">Credit Score:</div>
-                            <div class="info-value">${status.creditScore}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">Risk Score:</div>
-                            <div class="info-value">${status.riskScore}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">Documents Submitted:</div>
-                            <div class="info-value">
-                                <span class="badge status-badge bg-${status.documentsSubmitted ? 'success' : 'danger'}">
-                                    ${status.documentsSubmitted ? 'Yes' : 'No'}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-12">
-                        <div class="info-item">
-                            <div class="info-label">Comments:</div>
-                            <div class="info-value">${status.comments || 'No comments'}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">Approval Date:</div>
-                            <div class="info-value">${new Date(status.approvalDate).toLocaleDateString()}</div>
-                        </div>
-                    </div>
-                </div>
-            `;
-            
-            statusContent.innerHTML = statusHtml;
-            statusDisplay.style.display = 'block';
-        }
-
-        // Auto-fill credit and risk scores when application ID changes
-        document.getElementById('applicationId').addEventListener('change', async function() {
-            const applicationId = this.value;
-            if (applicationId) {
-                try {
-                    const response = await fetch(`/api/CreditEvaluation/${applicationId}`, {
-                        method: 'GET',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        }
-                    });
-
-                    if (response.ok) {
-                        const evaluation = await response.json();
-                        document.getElementById('creditScore').value = evaluation.creditScore || '';
-                        document.getElementById('riskScore').value = evaluation.riskScore || '';
-                    }
-                } catch (error) {
-                    // Silently fail - scores are optional
-                }
-            }
+        document.addEventListener('DOMContentLoaded', function () {
+            setNavbarUsername();
+            setupNavbarScroll();
         });
+
+        function getUserData() {
+            try { return JSON.parse(localStorage.getItem('userData') || '{}'); } catch { return {}; }
+        }
+
+        function getUsernameFromLocalStorage() {
+            const data = getUserData();
+            return (data.user && (data.user.Username || data.user.username)) || data.Username || data.username || 'Admin';
+        }
+
+        function setNavbarUsername() {
+            document.getElementById('username-display').textContent = getUsernameFromLocalStorage();
+        }
+
+        function getAuthToken() {
+            const data = getUserData();
+            return data.token || data.accessToken || null;
+        }
+
+        function setupNavbarScroll() {
+            window.addEventListener('scroll', function () {
+                const navbar = document.querySelector('.navbar');
+                if (window.scrollY > 50) {
+                    navbar.style.background = 'rgba(26, 35, 126, 0.95)';
+                    navbar.style.backdropFilter = 'blur(15px)';
+                } else {
+                    navbar.style.background = 'var(--primary-color)';
+                    navbar.style.backdropFilter = 'blur(10px)';
+                }
+            });
+        }
+
+        async function loadApplicationStatus() {
+            const applicationId = parseInt(document.getElementById('applicationIdInput').value, 10);
+            const statusMessage = document.getElementById('status-message');
+            const detailsCard = document.getElementById('details-card');
+
+            // Clear previous messages and hide details
+            detailsCard.style.display = 'none';
+            statusMessage.innerHTML = '';
+
+            // Validate Application ID
+            if (!applicationId || isNaN(applicationId) || applicationId <= 0) {
+                statusMessage.innerHTML = '<div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i>Please enter a valid Application ID.</div>';
+                return;
+            }
+
+            // Show loading message
+            statusMessage.innerHTML = `<div class="alert alert-info"><i class="fas fa-spinner fa-spin me-2"></i>Fetching application status...</div>`;
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                const token = getAuthToken();
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+
+                // Fetch approval status from backend
+                const response = await fetch(`/api/Approval/status/${applicationId}`, { headers });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(errorText || 'Approval status not found for this application.');
+                }
+
+                const data = await response.json();
+                console.log('Approval data received:', data); // Debug log
+
+                // Update application subtitle
+                document.getElementById('application-subtitle').textContent = `Application #${data.applicationId}`;
+
+                // Update status badge
+                const statusBadge = document.getElementById('status-badge');
+                statusBadge.textContent = data.approvalStatus;
+                statusBadge.className = 'status-badge';
+                
+                // Apply appropriate status styling
+                switch (data.approvalStatus) {
+                    case 'Approved':
+                        statusBadge.classList.add('status-approved');
+                        break;
+                    case 'Rejected':
+                        statusBadge.classList.add('status-rejected');
+                        break;
+                    case 'Pending':
+                        statusBadge.classList.add('status-pending');
+                        break;
+                    default:
+                        break;
+                }
+
+                // Update basic info display
+                document.getElementById('basic-info').innerHTML = `
+                    <div class="info-item">
+                        <div class="info-label">Approval Level</div>
+                        <div class="info-value">${data.approvalLevel || 'N/A'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Credit Score</div>
+                        <div class="info-value">${data.creditScore || 'N/A'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Risk Score</div>
+                        <div class="info-value">${data.riskScore || 'N/A'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Documents Submitted</div>
+                        <div class="info-value">
+                            <i class="fas fa-${data.documentsSubmitted ? 'check-circle text-success' : 'times-circle text-danger'}"></i>
+                            ${data.documentsSubmitted ? 'Yes' : 'No'}
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Comments</div>
+                        <div class="info-value">${data.comments || 'No comments'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Approval Date</div>
+                        <div class="info-value">${data.approvalDate ? new Date(data.approvalDate).toLocaleDateString() : 'N/A'}</div>
+                    </div>
+                `;
+
+                // Store credit and risk scores for later submission
+                detailsCard.dataset.creditScore = data.creditScore;
+                detailsCard.dataset.riskScore = data.riskScore;
+
+                // Show the details card
+                detailsCard.style.display = 'block';
+                statusMessage.innerHTML = '<div class="alert alert-success"><i class="fas fa-check-circle me-2"></i>Application status loaded successfully!</div>';
+
+            } catch (err) {
+                console.error('Error loading application status:', err); // Debug log
+                statusMessage.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-circle me-2"></i>${err.message}</div>`;
+                detailsCard.style.display = 'none';
+            }
+        }
+
+        async function submitDecision(status) {
+            const applicationId = parseInt(document.getElementById('applicationIdInput').value, 10);
+            const approverId = parseInt(document.getElementById('approverIdInput').value, 10);
+            const comments = document.getElementById('commentsInput').value;
+            const statusMessage = document.getElementById('status-message');
+
+            // Validate inputs
+            if (!applicationId || isNaN(applicationId) || applicationId <= 0) {
+                statusMessage.innerHTML = `<div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i>Please enter a valid Application ID.</div>`;
+                return;
+            }
+
+            if (!approverId || isNaN(approverId) || approverId <= 0) {
+                statusMessage.innerHTML = `<div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i>Please enter a valid Approver ID.</div>`;
+                document.getElementById('approverIdInput').focus();
+                return;
+            }
+
+            // Comments are required for rejections
+            if (status === 'Rejected' && (!comments || comments.trim() === '')) {
+                statusMessage.innerHTML = `<div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i>Comments are required when rejecting an application.</div>`;
+                document.getElementById('commentsInput').focus();
+                return;
+            }
+
+            // Show processing message
+            statusMessage.innerHTML = `<div class="alert alert-info"><i class="fas fa-spinner fa-spin me-2"></i>Submitting ${status.toLowerCase()} decision...</div>`;
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                const token = getAuthToken();
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+
+                let url;
+                if (status === 'Approved') {
+                    url = `/api/Approval/approve?applicationId=${applicationId}&approverId=${approverId}&comments=${encodeURIComponent(comments)}`;
+                } else {
+                    url = `/api/Approval/reject?applicationId=${applicationId}&approverId=${approverId}&comments=${encodeURIComponent(comments)}`;
+                }
+
+                console.log('Submitting to URL:', url); // Debug log
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: headers
+                });
+
+                const responseText = await response.text();
+                console.log('Response status:', response.status); // Debug log
+                console.log('Response text:', responseText); // Debug log
+
+                if (!response.ok) {
+                    throw new Error(responseText || `Failed to ${status.toLowerCase()} application.`);
+                }
+
+                // Success message
+                statusMessage.innerHTML = `<div class="alert alert-success"><i class="fas fa-check-circle me-2"></i>${responseText}</div>`;
+                
+                // Reload the application status to show updated information
+                setTimeout(() => {
+                    loadApplicationStatus();
+                }, 1000);
+
+            } catch (err) {
+                console.error('Error submitting decision:', err); // Debug log
+                statusMessage.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-circle me-2"></i>${err.message}</div>`;
+            }
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                localStorage.removeItem('userData');
+                setTimeout(() => { window.location.href = '/'; }, 300);
+            }
+        }
     </script>
-}
+</body>
+</html>
