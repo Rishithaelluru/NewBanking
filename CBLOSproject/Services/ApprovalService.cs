@@ -14,6 +14,38 @@ namespace CBLOSproject.Services
             _context = context;
             _documentService = documentService;
         }
+        public async Task<bool> ProcessLoanAsync(int applicationId, int approverId, string comments, int creditScore)
+        {
+            bool documentsSubmitted = await _documentService.AreMandatoryDocumentsUploadedAsync(applicationId);
+            string status;
+            int level;
+
+            // New logic: Credit score >= 700 = Approved, < 700 = Rejected
+            if (creditScore >= 700)
+            {
+                status = "Approved";
+                level = 2;
+            }
+            else
+            {
+                status = "Rejected";
+                level = 2;
+            }
+
+            var approval = new Approval
+            {
+                ApplicationId = applicationId,
+                ApproverId = approverId,
+                ApprovalLevel = level,
+                ApprovalStatus = Enum.Parse<ApprovalStatus>(status),
+                Comments = comments,
+                ApprovalDate = DateTime.Now,
+            };
+
+            _context.Approvals.Add(approval);
+            await _context.SaveChangesAsync();
+            return true;
+        }
         public async Task<bool> ApproveLoanAsync(ApprovalRequestDto request)
         {
             // Validate input
@@ -26,15 +58,16 @@ namespace CBLOSproject.Services
             string status;
             int level;
             
-            if (request.CreditScore > 700 && request.RiskScore < 2)
+            if (request.CreditScore > 700 && request.RiskScore < 3)
             {
                 status = documentsSubmitted ? "Approved" : "Pending";
                 level = documentsSubmitted ? 2 : 1;
             }
-            else if (request.CreditScore < 700 && request.RiskScore > 4)
+            else if (request.CreditScore < 700 && request.RiskScore > 3)
             {
-                status = documentsSubmitted ? "Pending" : "Rejected";
-                level = documentsSubmitted ? 1 : 2;
+                // Always reject if credit score is low and risk score is high
+                status = "Rejected";
+                level = 2;
             }
             else
             {
@@ -48,7 +81,7 @@ namespace CBLOSproject.Services
                 ApproverId = request.ApproverId,
                 ApprovalLevel = level,
                 ApprovalStatus = Enum.Parse<ApprovalStatus>(status),
-                Comments = request.Comments ?? "Loan approved",
+                Comments = request.Comments,
                 ApprovalDate = DateTime.Now,
             };
             

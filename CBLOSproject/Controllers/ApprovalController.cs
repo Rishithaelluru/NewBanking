@@ -23,6 +23,34 @@ namespace CBLOSproject.Controllers
             _documentService = documentService;
         }
 
+        [HttpPost("process")]
+        public async Task<IActionResult> ProcessLoan(int applicationId, int approverId, string comments)
+        {
+            if (applicationId <= 0 || approverId <= 0)
+            {
+                return BadRequest("Invalid Application ID or Approver ID.");
+            }
+
+            var evaluation = await _creditEvaluationService.GetEvaluationByIdAsync(applicationId);
+            if (evaluation == null)
+                return NotFound("Credit evaluation not found for this application.");
+
+            var result = await _approvalService.ProcessLoanAsync(applicationId, approverId, comments, evaluation.CreditScore);
+
+            if (!result)
+            {
+                return BadRequest("Loan processing failed. Please check your input and try again.");
+            }
+
+            string status = evaluation.CreditScore >= 700 ? "approved" : "rejected";
+            return Ok(new
+            {
+                Message = $"Loan {status} successfully based on credit score ({evaluation.CreditScore}).",
+                CreditScore = evaluation.CreditScore,
+                Status = status
+            });
+        }
+
         [HttpPost("approve")]
         public async Task<IActionResult> ApproveLoan(int applicationId, int approverId, string comments)
         {

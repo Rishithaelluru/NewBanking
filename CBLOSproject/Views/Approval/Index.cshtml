@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Approvals - CorpLoan Pro</title>
-    <link rel="stylesheet" href="~/css/Admin.css" />
+    <link rel="stylesheet" href="~/css/Approval.css" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 </head>
@@ -94,15 +94,18 @@
 
                 <hr class="my-4">
 
-                <!-- Action Buttons -->
-                <div class="d-flex justify-content-end gap-2 mt-4">
-                    <button class="btn btn-success" type="button" onclick="submitDecision('Approved')">
-                        <i class="fas fa-check me-2"></i>Approve
-                    </button>
-                    <button class="btn btn-danger" type="button" onclick="submitDecision('Rejected')">
-                        <i class="fas fa-times me-2"></i>Reject
-                    </button>
-                </div>
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-center gap-3 mt-4">
+                        <button class="btn btn-primary btn-lg" type="button" onclick="processLoan()">
+                            <i class="fas fa-cogs me-2"></i>Process Loan
+                        </button>
+                        <button class="btn btn-info btn-lg" type="button" onclick="viewStatus()">
+                            <i class="fas fa-eye me-2"></i>View Status
+                        </button>
+                        <button class="btn btn-secondary btn-lg" type="button" onclick="clearForm()">
+                            <i class="fas fa-eraser me-2"></i>Clear Form
+                        </button>
+                    </div>
             </div>
 
             <!-- Status Messages -->
@@ -251,7 +254,7 @@
             }
         }
 
-        async function submitDecision(status) {
+        async function processLoan() {
             const applicationId = parseInt(document.getElementById('applicationIdInput').value, 10);
             const approverId = parseInt(document.getElementById('approverIdInput').value, 10);
             const comments = document.getElementById('commentsInput').value;
@@ -269,29 +272,17 @@
                 return;
             }
 
-            // Comments are required for rejections
-            if (status === 'Rejected' && (!comments || comments.trim() === '')) {
-                statusMessage.innerHTML = `<div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i>Comments are required when rejecting an application.</div>`;
-                document.getElementById('commentsInput').focus();
-                return;
-            }
-
             // Show processing message
-            statusMessage.innerHTML = `<div class="alert alert-info"><i class="fas fa-spinner fa-spin me-2"></i>Submitting ${status.toLowerCase()} decision...</div>`;
+            statusMessage.innerHTML = `<div class="alert alert-info"><i class="fas fa-spinner fa-spin me-2"></i>Processing loan application...</div>`;
 
             try {
                 const headers = { 'Content-Type': 'application/json' };
                 const token = getAuthToken();
                 if (token) headers['Authorization'] = `Bearer ${token}`;
 
-                let url;
-                if (status === 'Approved') {
-                    url = `/api/Approval/approve?applicationId=${applicationId}&approverId=${approverId}&comments=${encodeURIComponent(comments)}`;
-                } else {
-                    url = `/api/Approval/reject?applicationId=${applicationId}&approverId=${approverId}&comments=${encodeURIComponent(comments)}`;
-                }
+                const url = `/api/Approval/process?applicationId=${applicationId}&approverId=${approverId}&comments=${encodeURIComponent(comments)}`;
 
-                console.log('Submitting to URL:', url); // Debug log
+                console.log('Processing loan via:', url);
 
                 const response = await fetch(url, {
                     method: 'POST',
@@ -299,15 +290,15 @@
                 });
 
                 const responseText = await response.text();
-                console.log('Response status:', response.status); // Debug log
-                console.log('Response text:', responseText); // Debug log
+                console.log('Process response:', response.status, responseText);
 
                 if (!response.ok) {
-                    throw new Error(responseText || `Failed to ${status.toLowerCase()} application.`);
+                    throw new Error(responseText || 'Failed to process application.');
                 }
 
+                const data = JSON.parse(responseText);
                 // Success message
-                statusMessage.innerHTML = `<div class="alert alert-success"><i class="fas fa-check-circle me-2"></i>${responseText}</div>`;
+                statusMessage.innerHTML = `<div class="alert alert-success"><i class="fas fa-check-circle me-2"></i>${data.message}</div>`;
                 
                 // Reload the application status to show updated information
                 setTimeout(() => {
@@ -315,9 +306,54 @@
                 }, 1000);
 
             } catch (err) {
-                console.error('Error submitting decision:', err); // Debug log
+                console.error('Error processing loan:', err);
                 statusMessage.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-circle me-2"></i>${err.message}</div>`;
             }
+        }
+
+        async function viewStatus() {
+            clearMessages();
+
+            const applicationId = parseInt(document.getElementById('applicationIdInput').value, 10);
+
+            if (!applicationId || isNaN(applicationId) || applicationId <= 0) {
+                showMessage('Please enter a valid Application ID to view status.', 'warning');
+                document.getElementById('applicationIdInput').focus();
+                return;
+            }
+
+            // Call the existing loadApplicationStatus function
+            await loadApplicationStatus();
+        }
+
+        function clearForm() {
+            document.getElementById('applicationIdInput').value = '';
+            document.getElementById('approverIdInput').value = '';
+            document.getElementById('commentsInput').value = '';
+            document.getElementById('details-card').style.display = 'none';
+            document.getElementById('status-message').innerHTML = '';
+            showMessage('Form cleared successfully!', 'success');
+        }
+
+        function clearMessages() {
+            document.getElementById('status-message').innerHTML = '';
+        }
+
+        function showMessage(message, type = 'info') {
+            const messageContainer = document.getElementById('status-message');
+            const alertClass = type === 'success' ? 'alert-success' :
+                              type === 'error' ? 'alert-danger' :
+                              type === 'warning' ? 'alert-warning' : 'alert-info';
+
+            messageContainer.innerHTML = `
+                <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' :
+                                       type === 'error' ? 'exclamation-circle' :
+                                       type === 'warning' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
         }
 
         function logout() {
