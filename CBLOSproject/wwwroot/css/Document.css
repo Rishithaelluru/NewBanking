@@ -1,0 +1,246 @@
+﻿/* Custom CSS for Documents Page with Navy Blue & Gold Theme */
+:root {
+    --primary-color: #1a237e; /* Navy Blue */
+    --secondary-color: #0d47a1; /* Darker Blue for depth */
+    --highlight-color: #ffb300; /* Gold */
+    --card-bg: #ffffff;
+    --text-color: #333;
+    --light-text-color: #f8f9fa;
+    --muted-text: #6c757d;
+    --border-color: #e0e0e0;
+    --bg-color: #f0f2f5;
+}
+
+body {
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    padding-top: 80px;
+    min-height: 100vh;
+}
+
+/* Navbar */
+.navbar {
+    background-color: var(--primary-color);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.navbar-brand {
+    font-weight: 700;
+    color: var(--light-text-color);
+    transition: color 0.3s ease;
+}
+
+    .navbar-brand:hover {
+        color: var(--highlight-color);
+    }
+
+.nav-link {
+    color: var(--light-text-color) !important;
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+    .nav-link:hover {
+        color: var(--highlight-color) !important;
+    }
+
+.user-welcome {
+    font-size: 1rem;
+    color: var(--light-text-color) !important;
+}
+
+/* Container & Header */
+.docs-container {
+    padding: 40px 0;
+}
+
+.header-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.page-title {
+    color: var(--primary-color);
+    font-weight: 700;
+    margin: 0;
+}
+
+.app-id-input .form-label {
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+/* Card */
+.docs-card {
+    background: var(--card-bg);
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--border-color);
+    padding: 28px;
+}
+
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 20px;
+}
+
+.docs-card .card-header {
+    background: var(--primary-color);
+    color: var(--light-text-color);
+    font-weight: 700;
+    padding: 14px 16px;
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+    margin: -28px -28px 28px -28px; /* Offset to create a full-width header within the card */
+}
+
+.docs-card .card-body {
+    padding: 0; /* Already have padding on the card itself */
+}
+
+/* Buttons */
+.btn-accent {
+    background: var(--highlight-color);
+    border: 0;
+    color: var(--primary-color);
+    font-weight: 700;
+    border-radius: 10px;
+    transition: background-color 0.3s ease;
+}
+
+    .btn-accent:hover {
+        background-color: #e6a000;
+    }
+
+.btn-primary {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    font-weight: 600;
+    border-radius: 10px;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+    .btn-primary:hover {
+        background: var(--secondary-color);
+        border-color: var(--secondary-color);
+    }
+
+/* Forms */
+.form-label {
+    font-weight: 600;
+}
+
+.form-select, .form-control {
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+/* Selected files list */
+.selected-files .section-title {
+    font-weight: 700;
+    color: var(--primary-color);
+    margin-bottom: 6px;
+    font-size: 1rem;
+}
+
+.file-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 8px 12px;
+    margin: 6px 8px 0 0;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-color);
+}
+
+/* Uploaded docs list */
+.docs-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+}
+
+.doc-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 16px;
+    background: #fff;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+    .doc-item:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        transform: translateY(-2px);
+    }
+
+.doc-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    background: #eef2ff;
+    color: var(--primary-color);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.doc-title {
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 2px;
+}
+
+.doc-sub {
+    color: var(--muted-text);
+    font-size: .9rem;
+}
+
+.muted {
+    color: var(--muted-text);
+}
+
+/* Toast */
+.toast {
+    position: fixed;
+    right: 20px;
+    top: 20px;
+    color: var(--light-text-color);
+    font-weight: 700;
+    border-radius: 10px;
+    padding: 12px 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .2);
+    transform: translateX(120%);
+    transition: transform .25s ease-out, opacity .25s ease-out;
+    opacity: 0;
+    z-index: 1000;
+}
+
+    .toast.show {
+        transform: translateX(0);
+        opacity: 1;
+    }
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .docs-card {
+        padding: 20px;
+    }
+
+        .docs-card .card-header {
+            margin: -20px -20px 20px -20px;
+        }
+}

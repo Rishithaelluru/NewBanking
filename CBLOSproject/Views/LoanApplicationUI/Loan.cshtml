@@ -1,0 +1,186 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>User Dashboard - CorpLoan Pro</title>
+	<link rel="stylesheet" href="~/css/Loan.css" />
+	<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+	<nav class="navbar navbar-expand-lg fixed-top">
+		<div class="container">
+			<a class="navbar-brand" href="@Url.Action("Index", "Home")">
+				<i class="fas fa-university"></i>
+				CorpLoan Pro
+			</a>
+			<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+			<div class="collapse navbar-collapse" id="navbarNav">
+				<ul class="navbar-nav ms-auto align-items-center">
+					<li class="nav-item">
+						<span class="nav-link user-welcome">
+							<i class="fas fa-user-circle me-2"></i>
+							Welcome, <span id="username-display">User</span>!
+						</span>
+					</li>
+					<li class="nav-item">
+						<a class="nav-link" href="#" onclick="logout()">
+							<i class="fas fa-sign-out-alt me-2"></i>Logout
+						</a>
+					</li>
+				</ul>
+			</div>
+		</div>
+	</nav>
+
+	<div class="dashboard-container">
+		<div class="container">
+			<div class="action-grid">
+				<div class="action-card fade-in">
+					<i class="fas fa-plus-circle action-icon"></i>
+					<h3 class="action-title">Apply for New Loan</h3>
+					<p class="action-description">
+						Start your corporate loan application journey. Our streamlined process gets you pre-qualified in minutes with competitive rates and flexible terms tailored to your business needs.
+					</p>
+					<a href="@Url.Action("Form", "LoanApplicationUI")" class="btn-primary-action apply-highlight" onclick="goToLoanApplication()">
+						<i class="fas fa-rocket"></i>
+						Apply Now
+					</a>
+				</div>
+
+				<div class="action-card fade-in">
+					<i class="fas fa-search action-icon"></i>
+					<h3 class="action-title">Track Applications</h3>
+					<p class="action-description">
+						Monitor the real-time status of your loan applications. Get detailed updates, view approval progress, and access important documents throughout the process.
+					</p>
+					<a href="#" class="btn-secondary-action" onclick="goToTrackApplications(event)">
+						<i class="fas fa-list-alt"></i>
+						View Status
+					</a>
+				</div>
+
+				<div class="action-card fade-in">
+					<i class="fas fa-folder-open action-icon"></i>
+					<h3 class="action-title">Document Center</h3>
+					<p class="action-description">
+						Access and securely download your loan documents, agreements, and application forms. Manage all your important paperwork in one convenient location.
+					</p>
+					<a href="@Url.Action("Document", "LoanApplicationUI")" class="btn-secondary-action">
+						<i class="fas fa-download"></i>
+						Browse Documents
+					</a>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+	<script>
+		document.addEventListener('DOMContentLoaded', function() {
+			initializeDashboard();
+			setupAnimations();
+		});
+
+		function getUserData() {
+			try { return JSON.parse(localStorage.getItem('userData') || '{}'); } catch { return {}; }
+		}
+
+		function getUsernameFromLocalStorage() {
+			const data = getUserData();
+			return (data.user && (data.user.Username || data.user.username)) || data.Username || data.username || 'User';
+		}
+
+		function initializeDashboard() {
+			const name = getUsernameFromLocalStorage();
+			document.getElementById('username-display').textContent = name;
+		}
+
+		function setupAnimations() {
+			const observerOptions = {
+				threshold: 0.1,
+				rootMargin: '0px 0px -50px 0px'
+			};
+
+			const observer = new IntersectionObserver(function(entries) {
+				entries.forEach(entry => {
+					if (entry.isIntersecting) {
+						entry.target.classList.add('visible');
+					}
+				});
+			}, observerOptions);
+
+			document.querySelectorAll('.fade-in').forEach(el => {
+				observer.observe(el);
+			});
+
+			setTimeout(() => {
+				document.querySelectorAll('.fade-in').forEach((el, index) => {
+					setTimeout(() => {
+						el.classList.add('visible');
+					}, index * 150);
+				});
+			}, 300);
+		}
+
+		function goToLoanApplication() {
+			const button = event.target.closest('.btn-primary-action');
+			const originalHTML = button.innerHTML;
+			button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+			button.style.pointerEvents = 'none';
+
+			setTimeout(() => {
+				window.location.href = '/LoanApplicationUI/Form';
+			}, 800);
+		}
+
+		function goToTrackApplications(e) {
+			e.preventDefault();
+			const button = e.target.closest('.btn-secondary-action');
+			const originalHTML = button.innerHTML;
+			button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+			button.style.pointerEvents = 'none';
+
+			const lastId = localStorage.getItem('lastApplicationId');
+			const url = lastId ? `/LoanApplicationUI/UserDetails?applicationId=${lastId}` : '/LoanApplicationUI/UserDetails';
+			setTimeout(() => { window.location.href = url; }, 800);
+		}
+
+				function goToDocuments(e) {
+			e.preventDefault();
+			const button = e.target.closest('.btn-secondary-action');
+			const originalHTML = button.innerHTML;
+			button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+			button.style.pointerEvents = 'none';
+
+			const lastId = localStorage.getItem('lastApplicationId');
+			const url = lastId ? `/LoanApplicationUI/Document?applicationId=${lastId}` : '/LoanApplicationUI/Document';
+
+			setTimeout(() => {
+				window.location.href = '/LoanApplicationUI/Document';
+			}, 800);
+		}
+
+		function logout() {
+			if (confirm('Are you sure you want to logout?')) {
+				localStorage.removeItem('userData');
+				setTimeout(() => { window.location.href = '/'; }, 300);
+			}
+		}
+
+		window.addEventListener('scroll', function() {
+			const navbar = document.querySelector('.navbar');
+			if (window.scrollY > 50) {
+				navbar.style.background = 'rgba(26, 35, 126, 0.95)';
+				navbar.style.backdropFilter = 'blur(15px)';
+			} else {
+				navbar.style.background = 'var(--primary-color)';
+				navbar.style.backdropFilter = 'blur(10px)';
+			}
+		});
+	</script>
+</body>
+</html>

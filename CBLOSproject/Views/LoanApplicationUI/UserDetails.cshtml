@@ -1,0 +1,279 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Track Applications - CorpLoan Pro</title>
+	<link rel="stylesheet" href="~/css/UserDetails.css" />
+	<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+	<nav class="navbar navbar-expand-lg fixed-top">
+		<div class="container">
+			<a class="navbar-brand" href="@Url.Action("Index", "Home")">
+				<i class="fas fa-university"></i>
+				CorpLoan Pro
+			</a>
+			<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+			<div class="collapse navbar-collapse" id="navbarNav">
+				<ul class="navbar-nav ms-auto align-items-center">
+					<li class="nav-item">
+						<span class="nav-link user-welcome">
+							<i class="fas fa-user-circle me-2"></i>
+							Welcome, <span id="username-display">User</span>!
+						</span>
+					</li>
+					<li class="nav-item">
+						<a class="nav-link" href="#" onclick="logout()">
+							<i class="fas fa-sign-out-alt me-2"></i>Logout
+						</a>
+					</li>
+				</ul>
+			</div>
+		</div>
+	</nav>
+
+	<div class="dashboard-container">
+		<div class="container">
+			<div class="back-button-container">
+				<a href="javascript:history.back()" class="back-button">
+					<i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+				</a>
+			</div>
+
+			<div class="mb-3">
+				<label for="applicationIdInput" class="form-label">Application ID</label>
+				<div class="input-group">
+					<input type="number" class="form-control" id="applicationIdInput" placeholder="Enter Application ID" min="1">
+					<button class="btn btn-primary" type="button" onclick="loadById()">
+						<i class="fas fa-magnifying-glass me-1"></i>Track
+					</button>
+				</div>
+			</div>
+
+			<div class="details-card" id="details-card" data-application-id="">
+				<div class="details-header">
+					<div>
+						<h3 class="details-title">Application Details</h3>
+						<div class="details-subtitle muted" id="application-subtitle">Loading...</div>
+					</div>
+					<div id="status-badge"></div>
+				</div>
+
+				<div class="info-grid" id="basic-info"></div>
+
+				<div class="section" id="credit-section">
+					<h4><i class="fas fa-chart-line me-2"></i>Credit Evaluation</h4>
+					<div id="credit-content" class="muted">No credit evaluations available.</div>
+				</div>
+
+				<div class="section" id="documents-section">
+					<h4><i class="fas fa-folder-open me-2"></i>Documents</h4>
+					<div id="documents-content" class="muted">No documents uploaded.</div>
+				</div>
+
+				<div class="section" id="approvals-section">
+					<h4><i class="fas fa-check-double me-2"></i>Approvals</h4>
+					<div id="approvals-content" class="muted">No approvals yet.</div>
+				</div>
+
+				<div class="section" id="disbursements-section">
+					<h4><i class="fas fa-money-check-dollar me-2"></i>Disbursements</h4>
+					<div id="disbursements-content" class="muted">No disbursements yet.</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+	<script>
+		document.addEventListener('DOMContentLoaded', function () {
+			setNavbarUsername();
+			setupNavbarScroll();
+			loadApplicationDetails();
+		});
+
+		function getUserData() {
+			try { return JSON.parse(localStorage.getItem('userData') || '{}'); } catch { return {}; }
+		}
+
+		function getUsernameFromLocalStorage() {
+			const data = getUserData();
+			return (data.user && (data.user.Username || data.user.username)) || data.Username || data.username || 'User';
+		}
+
+		function setNavbarUsername() {
+			document.getElementById('username-display').textContent = getUsernameFromLocalStorage();
+		}
+
+		function getAuthToken() {
+			const data = getUserData();
+			return data.token || data.accessToken || null;
+		}
+
+		function setupNavbarScroll() {
+			window.addEventListener('scroll', function () {
+				const navbar = document.querySelector('.navbar');
+				if (window.scrollY > 50) {
+					navbar.style.background = 'rgba(26, 35, 126, 0.95)';
+					navbar.style.backdropFilter = 'blur(15px)';
+				} else {
+					navbar.style.background = 'var(--primary-color)';
+					navbar.style.backdropFilter = 'blur(10px)';
+				}
+			});
+		}
+
+		function resolveApplicationId() {
+			const urlParams = new URLSearchParams(window.location.search);
+			const fromUrl = urlParams.get('applicationId');
+			if (fromUrl) return parseInt(fromUrl, 10);
+			const lastId = localStorage.getItem('lastApplicationId');
+			return lastId ? parseInt(lastId, 10) : null;
+		}
+
+		async function loadApplicationDetails(forcedApplicationId) {
+			const applicationId = forcedApplicationId || resolveApplicationId();
+			const subtitle = document.getElementById('application-subtitle');
+			const statusBadge = document.getElementById('status-badge');
+			const basicInfo = document.getElementById('basic-info');
+
+			if (!applicationId || isNaN(applicationId) || applicationId <= 0) {
+				subtitle.textContent = 'No application selected. Submit a loan application to view details.';
+				return;
+			}
+
+			document.getElementById('applicationIdInput').value = applicationId;
+			subtitle.textContent = `Application #${applicationId}`;
+
+			try {
+				const headers = { 'Content-Type': 'application/json' };
+				const token = getAuthToken();
+				if (token) headers['Authorization'] = `Bearer ${token}`;
+
+				const response = await fetch(`/api/LoanApplication/details/${applicationId}`, { headers });
+				if (!response.ok) {
+					throw new Error('Failed to load details');
+				}
+				const data = await response.json();
+
+				// Save lastApplicationId for future navigations
+				localStorage.setItem('lastApplicationId', String(data.applicationId || applicationId));
+				document.getElementById('details-card').setAttribute('data-application-id', String(data.applicationId || applicationId));
+
+				const amount = (data.loanAmount || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+				const submitted = data.submissionDate ? new Date(data.submissionDate) : null;
+				const status = (data.status || 'Pending').toLowerCase();
+
+				statusBadge.innerHTML = `<span class="status-badge ${statusClass(status)}">${data.status}</span>`;
+
+				basicInfo.innerHTML = `
+					<div class="info-item">
+						<div class="info-label">Company Name</div>
+						<div class="info-value">${escapeHtml(data.companyName)}</div>
+					</div>
+					<div class="info-item">
+						<div class="info-label">Loan Type</div>
+						<div class="info-value">${escapeHtml(data.loanType)}</div>
+					</div>
+					<div class="info-item">
+						<div class="info-label">Loan Amount</div>
+						<div class="info-value">${amount}</div>
+					</div>
+					<div class="info-item">
+						<div class="info-label">Submission Date</div>
+						<div class="info-value">${submitted ? submitted.toLocaleDateString() + ' ' + submitted.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : '-'}</div>
+					</div>
+				`;
+
+				// Credit
+				const creditEl = document.getElementById('credit-content');
+				if (Array.isArray(data.creditEvaluations) && data.creditEvaluations.length) {
+					const c = data.creditEvaluations[0];
+					creditEl.innerHTML = `<div class="list-badge"><i class="fas fa-star"></i> Credit Score: <strong>${c.creditScore}</strong></div>
+					<div class="list-badge"><i class="fas fa-shield-alt"></i> Risk Score: <strong>${c.riskScore}</strong></div>`;
+				}
+
+				// Documents
+				const docsEl = document.getElementById('documents-content');
+				if (Array.isArray(data.documents) && data.documents.length) {
+					docsEl.innerHTML = data.documents.map(d => `<span class=\"list-badge\"><i class=\"fas fa-file\"></i> ${escapeHtml(d.documentType)}</span>`).join('');
+				}
+
+				// Approvals
+				const approvalsEl = document.getElementById('approvals-content');
+				if (Array.isArray(data.approvals) && data.approvals.length) {
+					const a = data.approvals[0];
+					const when = a.approvalDate ? new Date(a.approvalDate) : null;
+					approvalsEl.innerHTML = `
+						<div class=\"info-grid\">
+							<div class=\"info-item\"><div class=\"info-label\">Level</div><div class=\"info-value\">${a.approvalLevel}</div></div>
+							<div class=\"info-item\"><div class=\"info-label\">Status</div><div class=\"info-value\">${escapeHtml(a.status)}</div></div>
+							<div class=\"info-item\"><div class=\"info-label\">Date</div><div class=\"info-value\">${when ? when.toLocaleDateString() : '-'}</div></div>
+							<div class=\"info-item\" style=\"grid-column: 1 / -1;\"><div class=\"info-label\">Comments</div><div class=\"info-value\">${escapeHtml(a.comments || '-')}
+							</div></div>
+						</div>`;
+				}
+
+				// Disbursements
+				const disbEl = document.getElementById('disbursements-content');
+				if (Array.isArray(data.disbursements) && data.disbursements.length) {
+					const d = data.disbursements[0];
+					const dDate = d.disbursementDate ? new Date(d.disbursementDate) : null;
+					disbEl.innerHTML = `
+						<div class="info-grid">
+							<div class="info-item"><div class="info-label">Disbursed Amount</div><div class="info-value">${(d.disbursedAmount || 0).toLocaleString('en-US', {style:'currency', currency:'USD'})}</div></div>
+							<div class="info-item"><div class="info-label">Disbursement Date</div><div class="info-value">${dDate ? dDate.toLocaleDateString() : '-'}</div></div>
+							<div class="info-item" style="grid-column: 1 / -1;"><div class="info-label">Repayment Schedule</div><div class="info-value">${escapeHtml(d.repaymentSchedule || '-')}</div></div>
+						</div>`;
+				}
+
+			} catch (err) {
+				document.getElementById('application-subtitle').textContent = 'Unable to load application details.';
+			}
+		}
+
+		function loadById() {
+			const input = document.getElementById('applicationIdInput');
+			const id = parseInt(input.value, 10);
+			if (!id || isNaN(id) || id <= 0) {
+				input.focus();
+				return;
+			}
+			// Persist and reflect in URL without reloading
+			localStorage.setItem('lastApplicationId', String(id));
+			const url = new URL(window.location.href);
+			url.searchParams.set('applicationId', String(id));
+			history.replaceState({}, '', url);
+			loadApplicationDetails(id);
+		}
+
+		function statusClass(status) {
+			switch (status) {
+				case 'approved': return 'status-approved';
+				case 'rejected': return 'status-rejected';
+				case 'processing': return 'status-processing';
+				default: return 'status-pending';
+			}
+		}
+
+		function escapeHtml(unsafe) {
+			if (unsafe === undefined || unsafe === null) return '';
+			return String(unsafe)
+				.replace(/&/g, '&amp;')
+				.replace(/</g, '&lt;')
+				.replace(/>/g, '&gt;')
+				.replace(/\"/g, '&quot;')
+				.replace(/'/g, '&#039;');
+		}
+
+		function logout() {
+			localStorage.removeItem('userData');
+			window.location.href = '/';
+		}
+	</script>
+</body>
+</html>
