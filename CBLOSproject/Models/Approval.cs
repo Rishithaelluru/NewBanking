@@ -1,4 +1,4 @@
-﻿using CBLOSproject.Models;
+using CBLOSproject.Models;
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -13,6 +13,7 @@ public class Approval
 
     public LoanApplication LoanApplication { get; set; }
 
+    [Required]
     public int ApproverId { get; set; }
 
     public int ApprovalLevel { get; set; }
