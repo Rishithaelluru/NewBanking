@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documents - CorpLoan Pro</title>
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="@Url.Content("~/css/Document.css")" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="@Url.Action("Index", "Home")">
+                <i class="fas fa-university"></i>
+                CorpLoan Pro
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item">
+                        <span class="nav-link user-welcome">
+                            <i class="fas fa-user-circle me-2"></i>
+                            Welcome, <span id="username-display">User</span>!
+                        </span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="logout()">
+                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="docs-container">
+        <div class="container">
+            <div class="back-button-container">
+                <a href="javascript:history.back()" class="back-button">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                </a>
+            </div>
+            <div class="header-row">
+                <h2 class="page-title"><i class="fas fa-folder-open me-2"></i>Upload Documents</h2>
+                <div class="app-id-input">
+                    <label for="applicationIdInput" class="form-label">Application ID</label>
+                    <div class="input-group">
+                        <input type="number" class="form-control" id="applicationIdInput" name="applicationId" placeholder="Enter Application ID" min="1" required>
+                        <button class="btn btn-primary" type="button" onclick="applyApplicationId()">
+                            <i class="fas fa-check me-1"></i>Set
+                        </button>
+                    </div>
+                    <small class="text-danger d-block mt-1" id="appIdError" style="display:none;">Application ID is required.</small>
+                </div>
+            </div>
+
+            <div class="card-grid">
+                <div class="card docs-card">
+                    <div class="card-header">
+                        <i class="fas fa-cloud-upload-alt me-2"></i>Select and Upload
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Document Type</label>
+                        <select id="documentType" name="documentType" class="form-select" required>
+                            <option value="">Select Document Type</option>
+                            <option value="PAN Card">PAN Card</option>
+                            <option value="Financial Statements">Financial Statements</option>
+                            <option value="Collateral Proof">Collateral Proof</option>
+                            <option value="Tax Records">Tax Records</option>
+                            <option value="Aadhaar Card">Aadhaar Card</option>
+                            <option value="Address Proof">Address Proof</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label">Choose Files</label>
+                        <input id="fileInput" name="file" class="form-control" type="file" multiple
+                               accept=".pdf,.jpg,.jpeg,.png" onchange="onFileChange()" required />
+                        <small class="text-danger d-block mt-1" id="fileError" style="display:none;">Please select at least one file.</small>
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button class="btn btn-accent" type="button" onclick="uploadSelected()">
+                            <i class="fas fa-upload me-2"></i>Upload
+                        </button>
+                    </div>
+                </div>
+
+                <div id="selectedFiles" class="selected-files mt-3" style="display:none;">
+                    <div class="section-title"><i class="fas fa-list me-2"></i>Selected Files</div>
+                    <ul id="selectedList" class="list-unstyled mb-0"></ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="card docs-card">
+            <div class="card-header">
+                <i class="fas fa-file-alt me-2"></i>Uploaded Documents
+            </div>
+            <div class="card-body">
+                <div id="noDocs" class="muted">No documents uploaded yet.</div>
+                <div id="docsList" class="docs-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" style="display:none;"></div>
+    </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            setNavbarUsername();
+            const appId = resolveApplicationId();
+            if (appId) {
+                document.getElementById('applicationIdInput').value = appId;
+                document.getElementById('appIdError').style.display = 'none';
+                loadUploadedDocuments(appId);
+            }
+        });
+
+        function getUserData() {
+            try { return JSON.parse(localStorage.getItem('userData') || '{}'); } catch { return {}; }
+        }
+        function getAuthToken() {
+            const d = getUserData();
+            return d.token || d.accessToken || null;
+        }
+        function setNavbarUsername() {
+            const d = getUserData();
+            const name = (d.user && (d.user.Username || d.user.username)) || d.Username || d.username || 'User';
+            document.getElementById('username-display').textContent = name;
+        }
+        function resolveApplicationId() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const fromUrl = urlParams.get('applicationId');
+            if (fromUrl) return parseInt(fromUrl, 10);
+            const lastId = localStorage.getItem('lastApplicationId');
+            return lastId ? parseInt(lastId, 10) : null;
+        }
+        function applyApplicationId() {
+            const id = parseInt(document.getElementById('applicationIdInput').value, 10);
+            const err = document.getElementById('appIdError');
+            if (!id || isNaN(id) || id <= 0) {
+                err.style.display = 'block';
+                return;
+            }
+            err.style.display = 'none';
+            localStorage.setItem('lastApplicationId', String(id));
+            const url = new URL(window.location.href);
+            url.searchParams.set('applicationId', String(id));
+            history.replaceState({}, '', url);
+            loadUploadedDocuments(id);
+        }
+
+        function onFileChange() {
+            const input = document.getElementById('fileInput');
+            const list = document.getElementById('selectedList');
+            const wrap = document.getElementById('selectedFiles');
+            const fileError = document.getElementById('fileError');
+            list.innerHTML = '';
+            if (!input.files || input.files.length === 0) {
+                wrap.style.display = 'none';
+                fileError.style.display = 'block';
+                return;
+            }
+            fileError.style.display = 'none';
+            Array.from(input.files).forEach((f) => {
+                const li = document.createElement('li');
+                li.className = 'file-pill';
+                li.textContent = `${f.name} (${Math.ceil(f.size / 1024)} KB)`;
+                list.appendChild(li);
+            });
+            wrap.style.display = 'block';
+        }
+
+        async function uploadSelected() {
+            const applicationId = parseInt(document.getElementById('applicationIdInput').value, 10);
+            const appIdErr = document.getElementById('appIdError');
+            const documentType = document.getElementById('documentType').value;
+            const filesInput = document.getElementById('fileInput');
+            const fileError = document.getElementById('fileError');
+            const maxFileSize = 5 * 1024 * 1024; // 5 MB
+            const allowedExtensions = ['.pdf', '.jpg', '.jpeg', '.png'];
+
+            // 1. Validate Application ID
+            if (!applicationId || isNaN(applicationId) || applicationId <= 0) {
+                appIdErr.style.display = 'block';
+                showToast('Application ID is required.', 'error');
+                return;
+            }
+            appIdErr.style.display = 'none';
+
+            // 2. Validate Document Type
+            if (!documentType || documentType === "Select Document Type") {
+                showToast('Please select a valid document type.', 'error');
+                return;
+            }
+
+            // 3. Validate File Selection and properties
+            if (!filesInput.files || filesInput.files.length === 0) {
+                fileError.style.display = 'block';
+                showToast('Please select at least one file.', 'error');
+                return;
+            }
+            fileError.style.display = 'none';
+
+            for (const file of Array.from(filesInput.files)) {
+                const extension = `.${file.name.split('.').pop().toLowerCase()}`;
+
+                // Check for file size first
+                if (file.size > maxFileSize) {
+                    showToast('The document size should be below 5MB.', 'error');
+                    return;
+                }
+
+                // Then check for invalid file extension
+                if (!allowedExtensions.includes(extension)) {
+                    showToast('Please upload the valid document. The document should have a .pdf, .jpg, .jpeg, or .png extension.', 'error');
+                    return;
+                }
+            }
+
+            const token = getAuthToken();
+            try {
+                for (const file of Array.from(filesInput.files)) {
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    formData.append('applicationId', String(applicationId));
+                    formData.append('documentType', documentType);
+
+                    const resp = await fetch('/api/Document/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const responseData = await resp.json();
+
+                    if (!resp.ok) {
+                        const errorMessage = responseData.message || 'Upload failed.';
+                        throw new Error(errorMessage);
+                    }
+                }
+
+                showToast('Upload successful.', 'success');
+                filesInput.value = '';
+                onFileChange();
+                loadUploadedDocuments(applicationId);
+
+            } catch (e) {
+                showToast(e.message || 'Upload failed.', 'error');
+            }
+        }
+
+        async function loadUploadedDocuments(applicationId) {
+            const list = document.getElementById('docsList');
+            const empty = document.getElementById('noDocs');
+            list.innerHTML = '';
+            empty.style.display = 'block';
+
+            const token = getAuthToken();
+            try {
+                const resp = await fetch(`/api/Document/view/${applicationId}`, {
+                    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+                });
+                if (!resp.ok) throw new Error('Failed to load documents');
+                const docs = await resp.json();
+
+                if (!Array.isArray(docs) || docs.length === 0) return;
+
+                empty.style.display = 'none';
+                docs.forEach(d => {
+                    const card = document.createElement('a');
+                    card.className = 'doc-item';
+                    card.href = `/api/Document/download/${d.documentId}`;
+                    card.target = '_blank';
+
+                    const type = escapeHtml(d.documentType || d.type || 'Document');
+                    const id = escapeHtml(String(d.documentId || d.id || ''));
+
+                    card.innerHTML = `
+                        <div class="doc-icon"><i class="fas fa-file"></i></div>
+                        <div class="doc-meta">
+                            <div class="doc-title">${type}</div>
+                            <div class="doc-sub muted">${id ? 'ID: ' + id : ''}</div>
+                        </div>
+                    `;
+                    list.appendChild(card);
+                });
+            } catch (e) {
+                console.error(e);
+                showToast('Unable to load uploaded documents.', 'error');
+            }
+        }
+
+        function showToast(message, kind) {
+            const toast = document.getElementById('toast');
+            const colors = { success: '#28a745', warning: '#ffc107', error: '#dc3545', info: '#1A237E' };
+            toast.textContent = message;
+            toast.style.background = colors[kind] || colors.info;
+            toast.style.display = 'block';
+            requestAnimationFrame(() => { toast.classList.add('show'); });
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => { toast.style.display = 'none'; }, 250);
+            }, 3000);
+        }
+
+        function escapeHtml(v) {
+            return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        function logout() {
+            localStorage.removeItem('userData');
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>
