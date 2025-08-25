@@ -1,4 +1,4 @@
-﻿using CBLOSproject.Models;
+using CBLOSproject.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace CBLOSproject.Services
@@ -19,7 +19,8 @@ namespace CBLOSproject.Services
         private readonly HashSet<string> _optionalDocumentTypes = new(StringComparer.OrdinalIgnoreCase)
         {
             "Aadhaar Card",
-            "Address Proof"
+            "Address Proof",
+            "Other"
         };
 
         public DocumentService(IWebHostEnvironment env, BankingContext context)
@@ -37,17 +38,16 @@ namespace CBLOSproject.Services
                 return (false, "No file provided.");
 
             if (file.Length > MaxFileSize)
-                return (false, "The size of the document should be lesser than 5MB.");
+                return (false, "The document size should be below 5MB.");
 
             if (!_mandatoryDocumentTypes.Contains(documentType) && !_optionalDocumentTypes.Contains(documentType))
-                return (false, "Invalid document type.");
+                return (false, "Please upload the valid document.");
 
             var extension = Path.GetExtension(file.FileName).ToLower();
             if (!allowedExtensions.Contains(extension))
-                return (false, "The document should be within pdf, jpg, jpeg, png extensions.");
+                return (false, "Please upload the valid document. The document should have a .pdf, .jpg, .jpeg, or .png extension.");
 
-            // ✅ Check for duplicate document type
-
+            // Check for duplicate document type
             bool alreadyUploaded = await _context.Documents
                 .AnyAsync(d => d.ApplicationId == applicationId &&
                                d.DocumentType.ToLower() == documentType.ToLower());
@@ -58,7 +58,11 @@ namespace CBLOSproject.Services
             var uploadsFolder = Path.Combine(_env.WebRootPath, "uploads");
             Directory.CreateDirectory(uploadsFolder);
 
-            var filePath = Path.Combine(uploadsFolder, Guid.NewGuid() + extension);
+            // Preserve original filename but add timestamp to avoid conflicts
+            var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(file.FileName);
+            var timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
+            var fileName = $"{fileNameWithoutExtension}_{timestamp}{extension}";
+            var filePath = Path.Combine(uploadsFolder, fileName);
 
             using (var stream = new FileStream(filePath, FileMode.Create))
             {
